@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SRDF for UR5e + Robotiq 2F-85
+  Extends the UR SRDF macro with a gripper planning group and end effector definition.
+-->
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg name)">
+
+  <!-- Import the base UR SRDF macro -->
+  <xacro:include filename="$(find ur_moveit_config)/srdf/ur_macro.srdf.xacro"/>
+
+  <!-- Arguments -->
+  <xacro:arg name="name" default="ur"/>
+  <xacro:arg name="prefix" default=""/>
+
+  <!-- UR arm planning group (base_link → tool0) -->
+  <xacro:ur_srdf name="$(arg name)" prefix="$(arg prefix)"/>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!--  Gripper planning group                                       -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <group name="gripper">
+    <joint name="$(arg prefix)robotiq_85_left_knuckle_joint" />
+  </group>
+
+  <!-- Named gripper states -->
+  <group_state name="gripper_open" group="gripper">
+    <joint name="$(arg prefix)robotiq_85_left_knuckle_joint" value="0.0" />
+  </group_state>
+
+  <group_state name="gripper_close" group="gripper">
+    <joint name="$(arg prefix)robotiq_85_left_knuckle_joint" value="0.7929" />
+  </group_state>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!--  End effector definition                                      -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <end_effector name="robotiq_gripper" parent_link="$(arg prefix)tool0" group="gripper" parent_group="$(arg prefix)$(arg name)_manipulator" />
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!--  Disable collisions — Gripper is a closed-loop mechanism,    -->
+  <!--  ALL internal link pairs must be disabled.                   -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+
+  <!-- Adapter ↔ arm -->
+  <disable_collisions link1="$(arg prefix)tool0" link2="$(arg prefix)ur_to_robotiq_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)ur_to_robotiq_link" link2="$(arg prefix)gripper_mount_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)ur_to_robotiq_link" link2="$(arg prefix)robotiq_85_base_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)gripper_mount_link" link2="$(arg prefix)robotiq_85_base_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)tool0" link2="$(arg prefix)robotiq_85_base_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)tool0" link2="$(arg prefix)gripper_mount_link" reason="Never" />
+
+  <!-- Gripper ↔ wrist -->
+  <disable_collisions link1="$(arg prefix)wrist_3_link" link2="$(arg prefix)ur_to_robotiq_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)wrist_3_link" link2="$(arg prefix)gripper_mount_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)wrist_3_link" link2="$(arg prefix)robotiq_85_base_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)wrist_2_link" link2="$(arg prefix)ur_to_robotiq_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)flange" link2="$(arg prefix)ur_to_robotiq_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)flange" link2="$(arg prefix)robotiq_85_base_link" reason="Never" />
+
+  <!-- Base ↔ all gripper links -->
+  <disable_collisions link1="$(arg prefix)robotiq_85_base_link" link2="$(arg prefix)robotiq_85_left_knuckle_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_base_link" link2="$(arg prefix)robotiq_85_right_knuckle_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_base_link" link2="$(arg prefix)robotiq_85_left_inner_knuckle_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_base_link" link2="$(arg prefix)robotiq_85_right_inner_knuckle_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_base_link" link2="$(arg prefix)robotiq_85_left_finger_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_base_link" link2="$(arg prefix)robotiq_85_right_finger_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_base_link" link2="$(arg prefix)robotiq_85_left_finger_tip_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_base_link" link2="$(arg prefix)robotiq_85_right_finger_tip_link" reason="Never" />
+
+  <!-- Knuckle ↔ finger (same side) -->
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_knuckle_link" link2="$(arg prefix)robotiq_85_left_finger_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_knuckle_link" link2="$(arg prefix)robotiq_85_right_finger_link" reason="Adjacent" />
+
+  <!-- Finger ↔ finger tip (same side) -->
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_finger_link" link2="$(arg prefix)robotiq_85_left_finger_tip_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_finger_link" link2="$(arg prefix)robotiq_85_right_finger_tip_link" reason="Adjacent" />
+
+  <!-- Inner knuckle ↔ finger tip (same side — closed loop) -->
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_inner_knuckle_link" link2="$(arg prefix)robotiq_85_left_finger_tip_link" reason="Adjacent" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_inner_knuckle_link" link2="$(arg prefix)robotiq_85_right_finger_tip_link" reason="Adjacent" />
+
+  <!-- Inner knuckle ↔ finger (same side) -->
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_inner_knuckle_link" link2="$(arg prefix)robotiq_85_left_finger_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_inner_knuckle_link" link2="$(arg prefix)robotiq_85_right_finger_link" reason="Never" />
+
+  <!-- Knuckle ↔ inner knuckle (same side) -->
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_knuckle_link" link2="$(arg prefix)robotiq_85_left_inner_knuckle_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_knuckle_link" link2="$(arg prefix)robotiq_85_right_inner_knuckle_link" reason="Never" />
+
+  <!-- Knuckle ↔ finger tip (same side) -->
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_knuckle_link" link2="$(arg prefix)robotiq_85_left_finger_tip_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_knuckle_link" link2="$(arg prefix)robotiq_85_right_finger_tip_link" reason="Never" />
+
+  <!-- Left ↔ Right (cross-side — ALL combinations) -->
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_knuckle_link" link2="$(arg prefix)robotiq_85_right_knuckle_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_knuckle_link" link2="$(arg prefix)robotiq_85_right_finger_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_knuckle_link" link2="$(arg prefix)robotiq_85_right_finger_tip_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_knuckle_link" link2="$(arg prefix)robotiq_85_right_inner_knuckle_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_knuckle_link" link2="$(arg prefix)robotiq_85_left_finger_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_knuckle_link" link2="$(arg prefix)robotiq_85_left_finger_tip_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_knuckle_link" link2="$(arg prefix)robotiq_85_left_inner_knuckle_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_finger_link" link2="$(arg prefix)robotiq_85_right_finger_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_finger_link" link2="$(arg prefix)robotiq_85_right_finger_tip_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_finger_link" link2="$(arg prefix)robotiq_85_right_inner_knuckle_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_finger_link" link2="$(arg prefix)robotiq_85_left_finger_tip_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_finger_link" link2="$(arg prefix)robotiq_85_left_inner_knuckle_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_finger_tip_link" link2="$(arg prefix)robotiq_85_right_finger_tip_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_finger_tip_link" link2="$(arg prefix)robotiq_85_right_inner_knuckle_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_right_finger_tip_link" link2="$(arg prefix)robotiq_85_left_inner_knuckle_link" reason="Never" />
+  <disable_collisions link1="$(arg prefix)robotiq_85_left_inner_knuckle_link" link2="$(arg prefix)robotiq_85_right_inner_knuckle_link" reason="Never" />
+
+</robot>

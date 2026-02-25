@@ -1,5 +1,5 @@
 """
-Launch UR robot in Gazebo Harmonic (Sim 8) with ros2_control.
+Launch UR5e + Robotiq 2F-85 in Gazebo Harmonic (Sim 8) with ros2_control.
 Usage:
   ros2 launch robot_arm_bringup gazebo.launch.py
   ros2 launch robot_arm_bringup gazebo.launch.py ur_type:=ur10e
@@ -21,6 +21,7 @@ from launch.substitutions import (
     PathJoinSubstitution,
 )
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -49,9 +50,9 @@ def generate_launch_description():
     launch_rviz = LaunchConfiguration("launch_rviz")
     world_file = LaunchConfiguration("world_file")
 
-    # ── Controllers config ─────────────────────────────────────────────
-    initial_joint_controllers = PathJoinSubstitution(
-        [FindPackageShare("ur_simulation_gz"), "config", "ur_controllers.yaml"]
+    # ── Controllers config (UR + Robotiq) ──────────────────────────────
+    controllers_file = PathJoinSubstitution(
+        [FindPackageShare("robot_arm_bringup"), "config", "ur_robotiq_controllers.yaml"]
     )
 
     # ── Robot description (xacro → URDF) ───────────────────────────────
@@ -60,7 +61,7 @@ def generate_launch_description():
             PathJoinSubstitution([FindExecutable(name="xacro")]),
             " ",
             PathJoinSubstitution(
-                [FindPackageShare("ur_description"), "urdf", "ur.urdf.xacro"]
+                [FindPackageShare("robot_arm_description"), "urdf", "ur5e_robotiq.urdf.xacro"]
             ),
             " ",
             "ur_type:=", ur_type,
@@ -71,10 +72,12 @@ def generate_launch_description():
             " ",
             "sim_ignition:=true",
             " ",
-            "simulation_controllers:=", initial_joint_controllers,
+            "simulation_controllers:=", controllers_file,
         ]
     )
-    robot_description = {"robot_description": robot_description_content}
+    robot_description = {
+        "robot_description": ParameterValue(robot_description_content, value_type=str)
+    }
 
     # ── RViz config ────────────────────────────────────────────────────
     rviz_config = PathJoinSubstitution(
@@ -113,6 +116,15 @@ def generate_launch_description():
         executable="spawner",
         arguments=[
             "joint_trajectory_controller",
+            "-c", "/controller_manager",
+        ],
+    )
+
+    gripper_controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=[
+            "robotiq_gripper_controller",
             "-c", "/controller_manager",
         ],
     )
@@ -185,6 +197,7 @@ def generate_launch_description():
             robot_state_publisher_node,
             joint_state_broadcaster_spawner,
             joint_trajectory_controller_spawner,
+            gripper_controller_spawner,
             delay_rviz,
             delay_rqt,
         ]

@@ -1,0 +1,31 @@
+# OMPL planning configuration
+ur_manipulator:
+  default_planner_config: RRTConnect
+  planner_configs:
+    - RRTConnect
+    - RRT
+    - PRM
+    - EST
+
+gripper:
+  default_planner_config: RRTConnect
+  planner_configs:
+    - RRTConnect
+
+RRTConnect:
+  type: geometric::RRTConnect
+  range: 0.0
+
+RRT:
+  type: geometric::RRT
+  range: 0.0
+  goal_bias: 0.05
+
+PRM:
+  type: geometric::PRM
+  max_nearest_neighbors: 10
+
+EST:
+  type: geometric::EST
+  range: 0.0
+  goal_bias: 0.05

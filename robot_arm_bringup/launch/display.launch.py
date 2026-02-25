@@ -1,5 +1,5 @@
 """
-Launch file to display UR robot in RViz2 with joint_state_publisher_gui.
+Launch file to display UR5e + Robotiq 2F-85 in RViz2 with joint_state_publisher_gui.
 Usage:
   ros2 launch robot_arm_bringup display.launch.py
   ros2 launch robot_arm_bringup display.launch.py ur_type:=ur10e
@@ -14,6 +14,7 @@ from launch.substitutions import (
     PathJoinSubstitution,
 )
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -39,7 +40,7 @@ def generate_launch_description():
             PathJoinSubstitution([FindExecutable(name="xacro")]),
             " ",
             PathJoinSubstitution(
-                [FindPackageShare("ur_description"), "urdf", "ur.urdf.xacro"]
+                [FindPackageShare("robot_arm_description"), "urdf", "ur5e_robotiq.urdf.xacro"]
             ),
             " ",
             "ur_type:=", ur_type,
@@ -53,7 +54,9 @@ def generate_launch_description():
             "fake_sensor_commands:=true",
         ]
     )
-    robot_description = {"robot_description": robot_description_content}
+    robot_description = {
+        "robot_description": ParameterValue(robot_description_content, value_type=str)
+    }
 
     # ── RViz config ─────────────────────────────────────────────────────
     rviz_config = PathJoinSubstitution(
